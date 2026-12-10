@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="apple-mobile-web-app-title" content="BirdWalk">
+    <link rel="icon" type="image/png" href="./favicon-96x96.png?v=20261209" sizes="96x96">
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261209">
+    <link rel="shortcut icon" href="./favicon.ico?v=20261209">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261209">
+    <link rel="manifest" href="./site.webmanifest?v=20261209">
     <title>Bird Walk</title>
   </head>
   <body>
@@ -15,10 +22,10 @@
       <div id="notice" role="status" aria-live="polite"></div>
       <section id="create" hidden>
         <h2>Start a walk</h2>
-        <p>Create a QR code for participants and a private link to download their eBird details.</p>
+        <p>Create a QR code for participants to share their eBird details.</p>
         <form id="create-form">
-          <label for="walk-name">Walk name</label>
-          <input id="walk-name" name="name" required maxlength="80" placeholder="e.g. Saturday at Piedmont Park" autocomplete="off">
+          <label for="walk-name">Walk name (optional)</label>
+          <input id="walk-name" name="name" maxlength="80" placeholder="Piedmont Park, January" autocomplete="off">
           <div class="turnstile"></div>
           <button type="submit">Create a walk</button>
         </form>
@@ -28,28 +35,33 @@
           <p class="fine-print">Anyone using this browser can open these walks. Clearing browser data removes these links; save a private copy if you need it elsewhere. Removing a saved walk only removes its link from this device.</p>
           <ul id="saved-walk-list"></ul>
         </div>
+        <div id="install-section">
+          <button type="button" id="install-app" class="secondary">Install Bird Walk</button>
+          <p id="install-status" role="status" aria-live="polite"></p>
+          <p class="fine-print">The app needs an internet connection. Saved walks may not transfer from your browser, so keep your private links.</p>
+        </div>
       </section>
 
       <section id="manage" hidden>
-        <h2>Your walk is ready</h2>
-        <p id="managed-walk-name" class="walk-name"></p>
-        <p>Ask participants to scan this QR code or share the participant link.</p>
+        <a class="button danger back-link" href="./">&larr; Back to saved walks</a>
+        <h2 id="managed-walk-name" class="walk-name"></h2>
         <canvas id="qr" aria-label="QR code for participant form"></canvas>
-        <label for="participant-link">Participant link</label>
-        <div class="link-row"><input id="participant-link" readonly><button type="button" id="copy-participant" class="secondary">Copy</button></div>
-        <label for="organizer-link">Private organizer link</label>
-        <div class="link-row"><input id="organizer-link" readonly><button type="button" id="copy-organizer" class="secondary">Copy</button></div>
-        <p class="warning">Save the private organizer link somewhere safe. Anyone with it can view or download responses. It cannot be recovered if lost.</p>
+        <button type="button" id="copy-attendee" class="secondary">Copy Attendee URL</button>
+        <p id="attendee-url-fallback" hidden></p>
         <p id="expires"></p>
         <div id="responses">
-          <h3>Responses</h3>
-          <p id="response-status" role="status" aria-live="polite"></p>
+          <h3 id="response-status" aria-live="polite">Responses</h3>
           <ul id="response-list"></ul>
           <button type="button" id="refresh-responses" class="secondary">Refresh responses</button>
+          <details id="removed-section">
+            <summary>Removed (<span id="removed-count">0</span>)</summary>
+            <p class="fine-print">Removed responses are excluded from downloads and can be restored until the walk expires.</p>
+            <p id="empty-removed" class="fine-print" hidden>No removed responses.</p>
+            <ul id="removed-response-list"></ul>
+          </details>
         </div>
         <button type="button" id="download">Download responses as text</button>
         <p class="fine-print">The download is for sharing the checklist in eBird; it does not share the checklist automatically.</p>
-        <a href="./">Back to saved walks</a>
       </section>
 
       <section id="join" hidden>

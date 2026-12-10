@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS responses (
   id INTEGER PRIMARY KEY,
   walk_id INTEGER NOT NULL REFERENCES walks(id) ON DELETE CASCADE,
   identifier TEXT NOT NULL,
-  submitted_at INTEGER NOT NULL
+  submitted_at INTEGER NOT NULL,
+  removed INTEGER NOT NULL DEFAULT 0 CHECK (removed IN (0, 1))
 );
 
 CREATE INDEX IF NOT EXISTS responses_walk_id ON responses(walk_id);

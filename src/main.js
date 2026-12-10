@@ -1,13 +1,19 @@
 import QRCode from "qrcode";
 import "./style.css";
 
-const config = window.BIRD_WALK_CONFIG;
+const config = {
+  ...window.BIRD_WALK_CONFIG,
+  ...(import.meta.env.DEV && import.meta.env.VITE_API_URL ? { apiUrl: import.meta.env.VITE_API_URL } : {}),
+  ...(import.meta.env.DEV && import.meta.env.VITE_TURNSTILE_SITE_KEY ? { turnstileSiteKey: import.meta.env.VITE_TURNSTILE_SITE_KEY } : {})
+};
 const notice = document.querySelector("#notice");
 const sections = ["create", "manage", "join", "thanks"];
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const storageKey = "bird-walk-organizer-sessions";
 let widgetId;
 let joinToken;
+let installPrompt;
+let attendeeUrl;
 
 function show(section) {
   for (const id of sections) document.getElementById(id).hidden = id !== section;
@@ -33,6 +39,15 @@ function linkFor(kind, token) {
   return url.href;
 }
 
+function defaultWalkName(date) {
+  const month = date.toLocaleString("en-US", { month: "short" });
+  const day = String(date.getDate()).padStart(2, "0");
+  const hour = String(date.getHours() % 12 || 12).padStart(2, "0");
+  const minute = String(date.getMinutes()).padStart(2, "0");
+  const period = date.getHours() < 12 ? "AM" : "PM";
+  return `${month} ${day} ${date.getFullYear()}, ${hour}:${minute} ${period}`;
+}
+
 function savedWalks() {
   const walks = JSON.parse(localStorage.getItem(storageKey) || "[]");
   if (!Array.isArray(walks) || walks.some((walk) =>
@@ -49,7 +64,7 @@ function saveWalk(token, name, expiresAt) {
     walks.unshift({ token, name, expiresAt });
     localStorage.setItem(storageKey, JSON.stringify(walks));
   } catch {
-    error("This walk could not be saved in your browser. Copy and save the private organizer link.");
+    error("This walk could not be saved in your browser. Copy and save this page's address.");
   }
 }
 
@@ -71,7 +86,7 @@ function renderSavedWalks() {
       expires.textContent = `Expires ${new Date(walk.expiresAt).toLocaleString()}`;
       const remove = document.createElement("button");
       remove.type = "button";
-      remove.className = "secondary";
+      remove.className = "danger";
       remove.textContent = "Remove";
       remove.setAttribute("aria-label", `Remove ${walk.name} from this device`);
       remove.addEventListener("click", () => {
@@ -92,41 +107,50 @@ function renderSavedWalks() {
   }
 }
 
-function renderResponses(responses) {
-  const list = document.querySelector("#response-list");
-  list.replaceChildren();
-  for (const response of responses) {
-    const item = document.createElement("li");
-    const identifier = document.createElement("span");
-    identifier.textContent = response.identifier;
-    const time = document.createElement("time");
-    time.dateTime = new Date(response.submittedAt).toISOString();
-    time.textContent = new Date(response.submittedAt).toLocaleString();
-    item.append(identifier, time);
-    list.append(item);
+function renderResponses(responses, removedResponses) {
+  function renderList(selector, entries, removed) {
+    const list = document.querySelector(selector);
+    list.replaceChildren();
+    for (const response of entries) {
+      const item = document.createElement("li");
+      const identifier = document.createElement("span");
+      identifier.textContent = response.identifier;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = removed ? "secondary" : "danger";
+      button.textContent = removed ? "Restore" : "Remove";
+      button.setAttribute("aria-label", `${button.textContent} ${response.identifier}`);
+      button.addEventListener("click", () => updateResponse(response.id, !removed));
+      item.append(identifier, button);
+      list.append(item);
+    }
   }
+  renderList("#response-list", responses, false);
+  renderList("#removed-response-list", removedResponses, true);
   document.querySelector("#response-status").textContent = responses.length
     ? `${responses.length} ${responses.length === 1 ? "response" : "responses"}.`
     : "No responses yet.";
+  document.querySelector("#removed-count").textContent = removedResponses.length;
+  document.querySelector("#empty-removed").hidden = removedResponses.length !== 0;
 }
 
-async function renderManage(token, participantToken, name, expiresAt, responses) {
+async function renderManage(token, participantToken, name, expiresAt, responses, removedResponses) {
   show("manage");
   document.querySelector("#managed-walk-name").textContent = name;
-  document.querySelector("#organizer-link").value = linkFor("manage", token);
-  const participantLink = linkFor("join", participantToken);
-  document.querySelector("#participant-link").value = participantLink;
+  attendeeUrl = linkFor("join", participantToken);
+  document.querySelector("#attendee-url-fallback").hidden = true;
+  document.querySelector("#attendee-url-fallback").textContent = "";
   document.querySelector("#expires").textContent = `Responses expire ${new Date(expiresAt).toLocaleString()}.`;
-  renderResponses(responses);
+  renderResponses(responses, removedResponses);
   saveWalk(token, name, expiresAt);
-  await QRCode.toCanvas(document.querySelector("#qr"), participantLink, { width: 240, margin: 2 });
+  await QRCode.toCanvas(document.querySelector("#qr"), attendeeUrl, { width: 240, margin: 2 });
 }
 
 async function loadManage(token) {
   const response = await request("/walk", { headers: { Authorization: `Bearer ${token}` } });
   const walk = await response.json();
   if (new URLSearchParams(location.hash.slice(1)).get("manage") === token) {
-    await renderManage(token, walk.participantToken, walk.name, walk.expiresAt, walk.responses);
+    await renderManage(token, walk.participantToken, walk.name, walk.expiresAt, walk.responses, walk.removedResponses);
   }
 }
 
@@ -172,11 +196,11 @@ document.querySelector("#create-form").addEventListener("submit", (event) => sub
   const response = await request("/walk", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: document.querySelector("#walk-name").value, challenge: challenge() })
+    body: JSON.stringify({ name: document.querySelector("#walk-name").value.trim() || defaultWalkName(new Date()), challenge: challenge() })
   });
   const walk = await response.json();
   history.replaceState(null, "", linkFor("manage", walk.organizerToken));
-  await renderManage(walk.organizerToken, walk.participantToken, walk.name, walk.expiresAt, []);
+  await renderManage(walk.organizerToken, walk.participantToken, walk.name, walk.expiresAt, [], []);
 }));
 
 document.querySelector("#join-form").addEventListener("submit", (event) => submitForm(event, async () => {
@@ -189,16 +213,53 @@ document.querySelector("#join-form").addEventListener("submit", (event) => submi
   show("thanks");
 }));
 
-for (const kind of ["participant", "organizer"]) {
-  document.querySelector(`#copy-${kind}`).addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(document.querySelector(`#${kind}-link`).value);
-      notice.textContent = `${kind === "organizer" ? "Private organizer" : "Participant"} link copied.`;
-    } catch {
-      error("Could not copy the link. Please select and copy it manually.");
-    }
-  });
+document.querySelector("#copy-attendee").addEventListener("click", async () => {
+  const fallback = document.querySelector("#attendee-url-fallback");
+  fallback.hidden = true;
+  fallback.textContent = "";
+  try {
+    await navigator.clipboard.writeText(attendeeUrl);
+    notice.textContent = "Attendee URL copied.";
+  } catch {
+    fallback.textContent = attendeeUrl;
+    fallback.hidden = false;
+    error("Could not copy the attendee URL. Please copy it below.");
+  }
+});
+
+const installSection = document.querySelector("#install-section");
+const installStatus = document.querySelector("#install-status");
+if (window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: fullscreen)").matches || navigator.standalone) {
+  installSection.hidden = true;
 }
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+});
+
+window.addEventListener("appinstalled", () => {
+  installPrompt = undefined;
+  installSection.hidden = true;
+});
+
+document.querySelector("#install-app").addEventListener("click", async () => {
+  if (!installPrompt) {
+    installStatus.textContent = "On iPhone or iPad, use Share, then Add to Home Screen. Otherwise, use your browser's menu to install the app or add it to your home screen, if supported.";
+    return;
+  }
+  const prompt = installPrompt;
+  installPrompt = undefined;
+  try {
+    const result = await prompt.prompt();
+    installStatus.textContent = result.outcome === "accepted"
+      ? "Follow your browser's prompt to finish installing."
+      : "Installation cancelled. You can also use your browser's menu to install the app.";
+  } catch {
+    installStatus.textContent = "Could not open the install prompt. Please use your browser's menu to install the app.";
+  }
+});
 
 document.querySelector("#download").addEventListener("click", async () => {
   notice.textContent = "";
@@ -216,22 +277,56 @@ document.querySelector("#download").addEventListener("click", async () => {
   }
 });
 
-document.querySelector("#refresh-responses").addEventListener("click", async (event) => {
-  const button = event.currentTarget;
+function currentOrganizerToken() {
+  return new URLSearchParams(location.hash.slice(1)).get("manage");
+}
+
+function setResponsesBusy(busy) {
+  document.querySelectorAll("#responses button").forEach((button) => { button.disabled = busy; });
+}
+
+async function refreshResponses(token) {
+  const response = await request("/walk", { headers: { Authorization: `Bearer ${token}` } });
+  const walk = await response.json();
+  if (currentOrganizerToken() === token) renderResponses(walk.responses, walk.removedResponses);
+}
+
+async function updateResponse(id, removed) {
   const status = document.querySelector("#response-status");
-  const token = new URLSearchParams(location.hash.slice(1)).get("manage");
-  button.disabled = true;
-  status.textContent = "Refreshing responses...";
+  const token = currentOrganizerToken();
+  let updated = false;
+  setResponsesBusy(true);
+  status.textContent = removed ? "Removing response..." : "Restoring response...";
   try {
-    const response = await request("/walk", { headers: { Authorization: `Bearer ${token}` } });
-    const walk = await response.json();
-    if (new URLSearchParams(location.hash.slice(1)).get("manage") === token) renderResponses(walk.responses);
+    await request("/response/state", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ id, removed })
+    });
+    updated = true;
+    await refreshResponses(token);
   } catch (err) {
-    if (new URLSearchParams(location.hash.slice(1)).get("manage") === token) {
-      status.textContent = `Could not refresh responses: ${err.message}`;
+    if (currentOrganizerToken() === token) {
+      status.textContent = updated
+        ? `Response updated, but the list could not be refreshed: ${err.message}`
+        : `Could not update response: ${err.message}`;
     }
   } finally {
-    button.disabled = false;
+    setResponsesBusy(false);
+  }
+}
+
+document.querySelector("#refresh-responses").addEventListener("click", async () => {
+  const status = document.querySelector("#response-status");
+  const token = currentOrganizerToken();
+  setResponsesBusy(true);
+  status.textContent = "Refreshing responses...";
+  try {
+    await refreshResponses(token);
+  } catch (err) {
+    if (currentOrganizerToken() === token) status.textContent = `Could not refresh responses: ${err.message}`;
+  } finally {
+    setResponsesBusy(false);
   }
 });
 

@@ -49,6 +49,23 @@ function csvCell(value) {
 async function handle(request, env) {
   const url = new URL(request.url);
   const now = Date.now();
+  if (request.method === "POST" && url.pathname === "/response/state") {
+    const token = bearer(request);
+    if (!token) return json({ error: "Invalid organizer link." }, 401);
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const { success } = await env.RATE_LIMITER.limit({ key: `${url.pathname}:${ip}` });
+    if (!success) return json({ error: "Too many requests. Please try again later." }, 429);
+    const body = await parseBody(request);
+    if (!body || !Number.isSafeInteger(body.id) || body.id <= 0 || typeof body.removed !== "boolean") {
+      return json({ error: "Invalid response update." }, 400);
+    }
+    const result = await env.DB.prepare(
+      "UPDATE responses SET removed = ? WHERE id = ? AND walk_id IN (SELECT id FROM walks WHERE organizer_hash = ? AND expires_at > ?)"
+    ).bind(body.removed ? 1 : 0, body.id, await hash(token), now).run();
+    if (!result.meta.changes) return json({ error: "This response or walk is invalid or has expired." }, 404);
+    return json({ ok: true });
+  }
+
   if (request.method === "POST" && (url.pathname === "/walk" || url.pathname === "/response")) {
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const { success } = await env.RATE_LIMITER.limit({ key: `${url.pathname}:${ip}` });
@@ -89,23 +106,26 @@ async function handle(request, env) {
     const walk = await env.DB.prepare("SELECT id, name, participant_token, expires_at FROM walks WHERE organizer_hash = ? AND expires_at > ?")
       .bind(await hash(token), now).first();
     if (!walk) return json({ error: "This walk link is invalid or has expired." }, 404);
-    const { results } = await env.DB.prepare("SELECT identifier, submitted_at FROM responses WHERE walk_id = ? ORDER BY id")
+    const { results } = await env.DB.prepare("SELECT id, identifier, submitted_at, removed FROM responses WHERE walk_id = ? ORDER BY id")
       .bind(walk.id).all();
+    const active = results.filter((row) => row.removed === 0);
     if (url.pathname === "/walk") {
+      const format = (row) => ({ id: row.id, identifier: row.identifier, submittedAt: row.submitted_at });
       return json({
         name: walk.name,
         participantToken: walk.participant_token,
         expiresAt: walk.expires_at,
-        responses: results.map((row) => ({ identifier: row.identifier, submittedAt: row.submitted_at }))
+        responses: active.map(format),
+        removedResponses: results.filter((row) => row.removed === 1).map(format)
       });
     }
     if (url.pathname === "/export.txt") {
-      return new Response(results.map((row) => row.identifier).join(", "), {
+      return new Response(active.map((row) => row.identifier).join(", "), {
         headers: { "Content-Type": "text/plain; charset=utf-8" }
       });
     }
     // Keep the CSV endpoint working for previously deployed versions of the site.
-    const rows = ["eBird username or email,submitted at (UTC)", ...results.map((row) =>
+    const rows = ["eBird username or email,submitted at (UTC)", ...active.map((row) =>
       `${csvCell(row.identifier)},${csvCell(new Date(row.submitted_at).toISOString())}`)];
     return new Response(`\uFEFF${rows.join("\r\n")}\r\n`, { headers: { "Content-Type": "text/csv; charset=utf-8" } });
   }

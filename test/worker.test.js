@@ -31,6 +31,19 @@ globalThis.fetch = async (_url, options) => Response.json({
 });
 after(() => { globalThis.fetch = originalFetch; db.close(); });
 
+test("response removal migration preserves existing entries", () => {
+  const existing = new DatabaseSync(":memory:");
+  try {
+    existing.exec("CREATE TABLE responses (id INTEGER PRIMARY KEY, identifier TEXT NOT NULL); INSERT INTO responses (identifier) VALUES ('birder')");
+    existing.exec(readFileSync(new URL("../worker/migrations/add-response-removal.sql", import.meta.url), "utf8"));
+    const row = existing.prepare("SELECT identifier, removed FROM responses").get();
+    assert.equal(row.identifier, "birder");
+    assert.equal(row.removed, 0);
+  } finally {
+    existing.close();
+  }
+});
+
 async function call(path, { method = "GET", body, token, origin = env.FRONTEND_ORIGIN } = {}) {
   return worker.fetch(new Request(`https://worker.example${path}`, {
     method,
@@ -105,6 +118,43 @@ test("organizers can only see responses for their own walk", async () => {
   assert.deepEqual((await firstResponse.json()).responses.map((entry) => entry.identifier), ["first-birder"]);
   assert.deepEqual((await (await call("/walk", { token: second.organizerToken })).json()).responses.map((entry) => entry.identifier), ["second-birder"]);
   assert.equal((await call("/walk")).status, 401);
+});
+
+test("removed responses can be restored and stay private to their walk", async () => {
+  const create = async (name) => (await call("/walk", {
+    method: "POST", body: { name, challenge: "valid-challenge" }
+  })).json();
+  const walk = await create("Remove test");
+  const other = await create("Other walk");
+  for (const identifier of ["same-birder", "same-birder", "other-birder"]) {
+    assert.equal((await call("/response", {
+      method: "POST", body: { token: walk.participantToken, identifier, challenge: "valid-challenge" }
+    })).status, 201);
+  }
+  const before = await (await call("/walk", { token: walk.organizerToken })).json();
+  const id = before.responses[0].id;
+  const update = (token, body) => call("/response/state", { method: "POST", token, body });
+  assert.equal((await update(null, { id, removed: true })).status, 401);
+  assert.equal((await update(walk.participantToken, { id, removed: true })).status, 404);
+  assert.equal((await update(other.organizerToken, { id, removed: true })).status, 404);
+  assert.equal((await update(walk.organizerToken, { id, removed: "true" })).status, 400);
+  assert.equal((await update(walk.organizerToken, { id: -1, removed: true })).status, 400);
+  assert.equal((await update(walk.organizerToken, { id, removed: true })).status, 200);
+
+  const removed = await (await call("/walk", { token: walk.organizerToken })).json();
+  assert.deepEqual(removed.responses.map((entry) => entry.identifier), ["same-birder", "other-birder"]);
+  assert.deepEqual(removed.removedResponses.map((entry) => entry.id), [id]);
+  assert.equal(await (await call("/export.txt", { token: walk.organizerToken })).text(), "same-birder, other-birder");
+  const csv = await (await call("/export", { token: walk.organizerToken })).text();
+  assert.equal((csv.match(/same-birder/g) || []).length, 1);
+
+  assert.equal((await update(walk.organizerToken, { id, removed: false })).status, 200);
+  const restored = await (await call("/walk", { token: walk.organizerToken })).json();
+  assert.equal(restored.responses.length, 3);
+  assert.deepEqual(restored.removedResponses, []);
+  assert.equal(await (await call("/export.txt", { token: walk.organizerToken })).text(), "same-birder, same-birder, other-birder");
+  db.prepare("UPDATE walks SET expires_at = 0 WHERE name = ?").run("Remove test");
+  assert.equal((await update(walk.organizerToken, { id, removed: true })).status, 404);
 });
 
 test("rejects invalid verification and identifiers", async () => {
