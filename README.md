@@ -1,10 +1,10 @@
 # Bird Walk Checklists
 
-A GitHub Pages site and Cloudflare Worker for collecting eBird usernames or emails during a bird walk. An organizer names a walk, shares its QR code, and downloads a CSV using a separate private link. The organizer then shares the checklist in eBird; submissions are not sent by email.
+A GitHub Pages site and Cloudflare Worker for collecting eBird usernames or emails during a bird walk. An organizer names a walk, shares its QR code, and views or downloads responses using a separate private link. Use **Refresh responses** to check for new entries. The download is a plain-text, comma-separated list for sharing the checklist in eBird; submissions are not sent by email.
 
-Anyone can create a walk. Both links are bearer links: anyone with the participant link can submit, and **anyone with the organizer link can download all responses**. Save the organizer link privately; it cannot be recovered. The links do not include an organizer email or participant details.
+Anyone can create a walk. Both links are bearer links: anyone with the participant link can submit, and **anyone with the organizer link can view or download all responses**. Save the organizer link privately; it cannot be recovered. The links do not include an organizer email or participant details.
 
-Walks expire seven days after creation. They cannot be used after that time, and an hourly scheduled cleanup deletes expired walks and responses, normally within an hour of expiration. Cloudflare's backups may retain deleted data longer. Download and store the CSV responsibly, and delete it when it is no longer needed.
+Walks expire seven days after creation. They cannot be used after that time, and an hourly scheduled cleanup deletes expired walks and responses, normally within an hour of expiration. Cloudflare's backups may retain deleted data longer. Download and store the text file responsibly, and delete it when it is no longer needed.
 
 The browser stores organizer links, names, and expiration times in local storage on the current device. Anyone with access to that browser can use the links. Clearing browser data or removing a saved walk removes its local link, not the server data; expired entries are removed when the saved-walk list is opened. Save a private copy of each link if it may be needed on another device or after browser data is cleared.
 

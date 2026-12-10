@@ -52,25 +52,59 @@ test("walk creation, private export, and expiration", async () => {
   assert.notEqual(walk.organizerToken, walk.participantToken);
   assert.ok(walk.expiresAt > Date.now() + 6.99 * 86400000);
   assert.ok(walk.expiresAt <= Date.now() + 7 * 86400000);
+  const empty = await (await call("/walk", { token: walk.organizerToken })).json();
+  assert.deepEqual(empty.responses, []);
+  assert.equal(await (await call("/export.txt", { token: walk.organizerToken })).text(), "");
 
   const join = await call("/response", {
     method: "POST", body: { token: walk.participantToken, identifier: ' =1+1,"bird" ', challenge: "valid-challenge" }
   });
   assert.equal(join.status, 201);
+  assert.equal((await call("/response", {
+    method: "POST", body: { token: walk.participantToken, identifier: "bird@example.com", challenge: "valid-challenge" }
+  })).status, 201);
   assert.equal((await call("/export", { token: walk.participantToken })).status, 404);
+  assert.equal((await call("/export.txt", { token: walk.participantToken })).status, 404);
+  assert.equal((await call("/walk", { token: walk.participantToken })).status, 404);
   const details = await (await call("/walk", { token: walk.organizerToken })).json();
   assert.equal(details.participantToken, walk.participantToken);
   assert.equal(details.name, "Morning walk");
-  const csv = await (await call("/export", { token: walk.organizerToken })).text();
-  assert.match(csv, /"'=1\+1,""bird"""/);
+  assert.equal(details.responses.length, 2);
+  assert.equal(details.responses[0].identifier, '=1+1,"bird"');
+  assert.equal(typeof details.responses[0].submittedAt, "number");
+  const exportResponse = await call("/export.txt", { token: walk.organizerToken });
+  assert.equal(exportResponse.headers.get("content-type"), "text/plain; charset=utf-8");
+  assert.equal(await exportResponse.text(), '=1+1,"bird", bird@example.com');
+  assert.match(await (await call("/export", { token: walk.organizerToken })).text(), /"'=1\+1,""bird"""/);
 
   db.prepare("UPDATE walks SET expires_at = ?").run(Date.now() - 1);
   assert.equal((await call("/export", { token: walk.organizerToken })).status, 404);
+  assert.equal((await call("/export.txt", { token: walk.organizerToken })).status, 404);
+  assert.equal((await call("/walk", { token: walk.organizerToken })).status, 404);
   assert.equal((await call("/response", {
     method: "POST", body: { token: walk.participantToken, identifier: "birder", challenge: "valid-challenge" }
   })).status, 404);
   await worker.scheduled({}, env);
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM responses").get().count, 0);
+});
+
+test("organizers can only see responses for their own walk", async () => {
+  const create = async (name) => (await call("/walk", {
+    method: "POST", body: { name, challenge: "valid-challenge" }
+  })).json();
+  const first = await create("First walk");
+  const second = await create("Second walk");
+  await call("/response", {
+    method: "POST", body: { token: first.participantToken, identifier: "first-birder", challenge: "valid-challenge" }
+  });
+  await call("/response", {
+    method: "POST", body: { token: second.participantToken, identifier: "second-birder", challenge: "valid-challenge" }
+  });
+  const firstResponse = await call("/walk", { token: first.organizerToken });
+  assert.equal(firstResponse.headers.get("cache-control"), "no-store");
+  assert.deepEqual((await firstResponse.json()).responses.map((entry) => entry.identifier), ["first-birder"]);
+  assert.deepEqual((await (await call("/walk", { token: second.organizerToken })).json()).responses.map((entry) => entry.identifier), ["second-birder"]);
+  assert.equal((await call("/walk")).status, 401);
 });
 
 test("rejects invalid verification and identifiers", async () => {

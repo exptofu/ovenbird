@@ -4,18 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
-    <title>Bird Walk Checklists</title>
+    <title>Bird Walk</title>
   </head>
   <body>
     <main>
       <header>
-        <h1>Bird walk checklists</h1>
-        <p class="intro">Share your eBird checklist with your group.</p>
+        <h1>Bird Walk</h1>
       </header>
 
       <div id="notice" role="status" aria-live="polite"></div>
       <section id="create" hidden>
-        <h2>Start a bird walk</h2>
+        <h2>Start a walk</h2>
         <p>Create a QR code for participants and a private link to download their eBird details.</p>
         <form id="create-form">
           <label for="walk-name">Walk name</label>
@@ -40,9 +39,15 @@
         <div class="link-row"><input id="participant-link" readonly><button type="button" id="copy-participant" class="secondary">Copy</button></div>
         <label for="organizer-link">Private organizer link</label>
         <div class="link-row"><input id="organizer-link" readonly><button type="button" id="copy-organizer" class="secondary">Copy</button></div>
-        <p class="warning">Save the private organizer link somewhere safe. Anyone with it can download responses. It cannot be recovered if lost.</p>
+        <p class="warning">Save the private organizer link somewhere safe. Anyone with it can view or download responses. It cannot be recovered if lost.</p>
         <p id="expires"></p>
-        <button type="button" id="download">Download responses as CSV</button>
+        <div id="responses">
+          <h3>Responses</h3>
+          <p id="response-status" role="status" aria-live="polite"></p>
+          <ul id="response-list"></ul>
+          <button type="button" id="refresh-responses" class="secondary">Refresh responses</button>
+        </div>
+        <button type="button" id="download">Download responses as text</button>
         <p class="fine-print">The download is for sharing the checklist in eBird; it does not share the checklist automatically.</p>
         <a href="./">Back to saved walks</a>
       </section>
@@ -65,7 +70,6 @@
         <a class="button" href="https://birdsgeorgia.app.neoncrm.com/forms/donate1" target="_blank" rel="noopener noreferrer">Support Birds Georgia</a>
         <p class="fine-print">Donating is optional.</p>
       </section>
-      <footer>Built for bird walks &middot; <a href="https://support.ebird.org/en/support/solutions/articles/48000625567-editing-and-sharing-checklists" target="_blank" rel="noopener noreferrer">How to share an eBird checklist</a></footer>
     </main>
     <script src="./config.js"></script>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>

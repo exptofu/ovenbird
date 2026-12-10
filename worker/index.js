@@ -42,7 +42,6 @@ async function parseBody(request) {
 }
 
 function csvCell(value) {
-  // Spreadsheet programs may interpret cells beginning with formula characters as code.
   const safe = /^[\s]*[=+\-@\t\r\n]/.test(value) ? `'${value}` : value;
   return `"${safe.replaceAll('"', '""')}"`;
 }
@@ -84,15 +83,28 @@ async function handle(request, env) {
     return json({ ok: true }, 201);
   }
 
-  if (request.method === "GET" && (url.pathname === "/walk" || url.pathname === "/export")) {
+  if (request.method === "GET" && (url.pathname === "/walk" || url.pathname === "/export" || url.pathname === "/export.txt")) {
     const token = bearer(request);
     if (!token) return json({ error: "Invalid organizer link." }, 401);
     const walk = await env.DB.prepare("SELECT id, name, participant_token, expires_at FROM walks WHERE organizer_hash = ? AND expires_at > ?")
       .bind(await hash(token), now).first();
     if (!walk) return json({ error: "This walk link is invalid or has expired." }, 404);
-    if (url.pathname === "/walk") return json({ name: walk.name, participantToken: walk.participant_token, expiresAt: walk.expires_at });
     const { results } = await env.DB.prepare("SELECT identifier, submitted_at FROM responses WHERE walk_id = ? ORDER BY id")
       .bind(walk.id).all();
+    if (url.pathname === "/walk") {
+      return json({
+        name: walk.name,
+        participantToken: walk.participant_token,
+        expiresAt: walk.expires_at,
+        responses: results.map((row) => ({ identifier: row.identifier, submittedAt: row.submitted_at }))
+      });
+    }
+    if (url.pathname === "/export.txt") {
+      return new Response(results.map((row) => row.identifier).join(", "), {
+        headers: { "Content-Type": "text/plain; charset=utf-8" }
+      });
+    }
+    // Keep the CSV endpoint working for previously deployed versions of the site.
     const rows = ["eBird username or email,submitted at (UTC)", ...results.map((row) =>
       `${csvCell(row.identifier)},${csvCell(new Date(row.submitted_at).toISOString())}`)];
     return new Response(`\uFEFF${rows.join("\r\n")}\r\n`, { headers: { "Content-Type": "text/csv; charset=utf-8" } });

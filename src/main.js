@@ -92,13 +92,32 @@ function renderSavedWalks() {
   }
 }
 
-async function renderManage(token, participantToken, name, expiresAt) {
+function renderResponses(responses) {
+  const list = document.querySelector("#response-list");
+  list.replaceChildren();
+  for (const response of responses) {
+    const item = document.createElement("li");
+    const identifier = document.createElement("span");
+    identifier.textContent = response.identifier;
+    const time = document.createElement("time");
+    time.dateTime = new Date(response.submittedAt).toISOString();
+    time.textContent = new Date(response.submittedAt).toLocaleString();
+    item.append(identifier, time);
+    list.append(item);
+  }
+  document.querySelector("#response-status").textContent = responses.length
+    ? `${responses.length} ${responses.length === 1 ? "response" : "responses"}.`
+    : "No responses yet.";
+}
+
+async function renderManage(token, participantToken, name, expiresAt, responses) {
   show("manage");
   document.querySelector("#managed-walk-name").textContent = name;
   document.querySelector("#organizer-link").value = linkFor("manage", token);
   const participantLink = linkFor("join", participantToken);
   document.querySelector("#participant-link").value = participantLink;
   document.querySelector("#expires").textContent = `Responses expire ${new Date(expiresAt).toLocaleString()}.`;
+  renderResponses(responses);
   saveWalk(token, name, expiresAt);
   await QRCode.toCanvas(document.querySelector("#qr"), participantLink, { width: 240, margin: 2 });
 }
@@ -106,7 +125,9 @@ async function renderManage(token, participantToken, name, expiresAt) {
 async function loadManage(token) {
   const response = await request("/walk", { headers: { Authorization: `Bearer ${token}` } });
   const walk = await response.json();
-  await renderManage(token, walk.participantToken, walk.name, walk.expiresAt);
+  if (new URLSearchParams(location.hash.slice(1)).get("manage") === token) {
+    await renderManage(token, walk.participantToken, walk.name, walk.expiresAt, walk.responses);
+  }
 }
 
 function mountTurnstile(section) {
@@ -155,7 +176,7 @@ document.querySelector("#create-form").addEventListener("submit", (event) => sub
   });
   const walk = await response.json();
   history.replaceState(null, "", linkFor("manage", walk.organizerToken));
-  await renderManage(walk.organizerToken, walk.participantToken, walk.name, walk.expiresAt);
+  await renderManage(walk.organizerToken, walk.participantToken, walk.name, walk.expiresAt, []);
 }));
 
 document.querySelector("#join-form").addEventListener("submit", (event) => submitForm(event, async () => {
@@ -183,15 +204,34 @@ document.querySelector("#download").addEventListener("click", async () => {
   notice.textContent = "";
   try {
     const token = new URLSearchParams(location.hash.slice(1)).get("manage");
-    const response = await request("/export", { headers: { Authorization: `Bearer ${token}` } });
+    const response = await request("/export.txt", { headers: { Authorization: `Bearer ${token}` } });
     const url = URL.createObjectURL(await response.blob());
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "bird-walk-responses.csv";
+    anchor.download = "bird-walk-responses.txt";
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   } catch (err) {
     error(err.message);
+  }
+});
+
+document.querySelector("#refresh-responses").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  const status = document.querySelector("#response-status");
+  const token = new URLSearchParams(location.hash.slice(1)).get("manage");
+  button.disabled = true;
+  status.textContent = "Refreshing responses...";
+  try {
+    const response = await request("/walk", { headers: { Authorization: `Bearer ${token}` } });
+    const walk = await response.json();
+    if (new URLSearchParams(location.hash.slice(1)).get("manage") === token) renderResponses(walk.responses);
+  } catch (err) {
+    if (new URLSearchParams(location.hash.slice(1)).get("manage") === token) {
+      status.textContent = `Could not refresh responses: ${err.message}`;
+    }
+  } finally {
+    button.disabled = false;
   }
 });
 
@@ -210,7 +250,9 @@ function navigate() {
     mountTurnstile("join");
   } else if (manageToken && tokenPattern.test(manageToken)) {
     show(null);
-    loadManage(manageToken).catch((err) => error(err.message));
+    loadManage(manageToken).catch((err) => {
+      if (new URLSearchParams(location.hash.slice(1)).get("manage") === manageToken) error(err.message);
+    });
   } else if (location.hash) {
     show(null);
     error("This walk link is invalid. Please ask the organizer for a new link.");

@@ -10,7 +10,6 @@ h1 { margin: 8px 0; }
 h2 { margin: 8px 0 16px; }
 h3 { font-size: 16px; }
 p { line-height: 1.5; }
-.intro { margin-bottom: 0; }
 section { padding: 28px; border: 1px solid #d5dadd; border-radius: 4px; }
 section[hidden] { display: none; }
 label { display: block; font-size: 14px; font-weight: 700; margin: 20px 0 8px; }
@@ -34,10 +33,12 @@ a { color: #006d69; }
 #saved-walk-list a { font-weight: 700; overflow-wrap: anywhere; }
 #saved-walk-list small { display: block; color: #555d62; margin-top: 4px; }
 #saved-walk-list button { font-size: 13px; }
+#responses { border-top: 1px solid #d5dadd; margin: 24px 0; padding-top: 8px; }
+#response-list { padding-left: 20px; overflow-wrap: anywhere; }
+#response-list li { margin-bottom: 12px; }
+#response-list time { display: block; color: #555d62; font-size: 13px; margin-top: 4px; }
 #qr { display: block; max-width: 100%; margin: 20px auto; }
 #notice:not(:empty) { padding: 12px; margin-bottom: 16px; border: 1px solid #e8c1b6; background: #fff1e9; color: #793b25; }
-footer { color: #555d62; font-size: 13px; margin-top: 24px; }
-footer a { color: inherit; }
 
 @media (max-width: 400px) {
   main { padding: 28px 16px; }
