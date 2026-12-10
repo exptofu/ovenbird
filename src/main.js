@@ -146,9 +146,19 @@ async function renderManage(token, participantToken, name, expiresAt, responses,
   await QRCode.toCanvas(document.querySelector("#qr"), attendeeUrl, { width: 240, margin: 2 });
 }
 
-async function loadManage(token) {
+async function getWalk(token) {
   const response = await request("/walk", { headers: { Authorization: `Bearer ${token}` } });
   const walk = await response.json();
+  const validEntry = (entry) => entry && Number.isSafeInteger(entry.id) && typeof entry.identifier === "string";
+  if (!walk || !Array.isArray(walk.responses) || !Array.isArray(walk.removedResponses) ||
+      !walk.responses.every(validEntry) || !walk.removedResponses.every(validEntry)) {
+    throw new Error("The server returned incompatible response data. Check that the database migration and Worker are up to date.");
+  }
+  return walk;
+}
+
+async function loadManage(token) {
+  const walk = await getWalk(token);
   if (new URLSearchParams(location.hash.slice(1)).get("manage") === token) {
     await renderManage(token, walk.participantToken, walk.name, walk.expiresAt, walk.responses, walk.removedResponses);
   }
@@ -286,8 +296,7 @@ function setResponsesBusy(busy) {
 }
 
 async function refreshResponses(token) {
-  const response = await request("/walk", { headers: { Authorization: `Bearer ${token}` } });
-  const walk = await response.json();
+  const walk = await getWalk(token);
   if (currentOrganizerToken() === token) renderResponses(walk.responses, walk.removedResponses);
 }
 
