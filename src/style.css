@@ -37,12 +37,17 @@ a { color: #006d69; }
 #install-section[hidden] { display: none; }
 #install-status:empty { display: none; }
 #responses { border-top: 1px solid #d5dadd; margin: 24px 0; padding-top: 8px; }
+.response-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.refresh-indicator { display: inline-flex; align-items: center; gap: 6px; color: #555d62; font-size: 12px; }
+.refresh-track { fill: #e9ecef; }
+#refresh-progress { fill: none; stroke: #006d69; stroke-width: 8; stroke-dasharray: 25.133; stroke-dashoffset: 25.133; transform: rotate(-90deg); transform-origin: center; }
 #response-list, #removed-response-list { list-style: none; padding: 0; overflow-wrap: anywhere; }
 #response-list li, #removed-response-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #e9ecef; }
 #response-list li span, #removed-response-list li span { min-width: 0; }
 #response-list button, #removed-response-list button { flex-shrink: 0; font-size: 13px; padding: 8px 12px; }
 #removed-section { margin-top: 16px; }
 #removed-section summary { cursor: pointer; font-weight: 700; }
+.export-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 #qr { display: block; width: 100%; max-width: 240px; height: auto; margin: 20px auto; }
 #copy-attendee { display: block; margin: 0 auto; }
 #attendee-url-fallback { overflow-wrap: anywhere; user-select: all; }

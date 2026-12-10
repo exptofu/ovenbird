@@ -1,4 +1,5 @@
 import QRCode from "qrcode";
+import { participantEmailUrl } from "./email.js";
 import "./style.css";
 
 const config = {
@@ -14,6 +15,11 @@ let widgetId;
 let joinToken;
 let installPrompt;
 let attendeeUrl;
+let responsesBusy = false;
+let walkExpiresAt;
+let refreshTimer;
+let refreshAnimation;
+const refreshInterval = 10_000;
 
 function show(section) {
   for (const id of sections) document.getElementById(id).hidden = id !== section;
@@ -127,15 +133,21 @@ function renderResponses(responses, removedResponses) {
   }
   renderList("#response-list", responses, false);
   renderList("#removed-response-list", removedResponses, true);
+  document.querySelector("#email-participants").href = participantEmailUrl(
+    document.querySelector("#managed-walk-name").textContent,
+    responses.map((response) => response.identifier)
+  );
   document.querySelector("#response-status").textContent = responses.length
     ? `${responses.length} ${responses.length === 1 ? "response" : "responses"}.`
     : "No responses yet.";
   document.querySelector("#removed-count").textContent = removedResponses.length;
   document.querySelector("#empty-removed").hidden = removedResponses.length !== 0;
+  if (responsesBusy) setResponsesBusy(true);
 }
 
 async function renderManage(token, participantToken, name, expiresAt, responses, removedResponses) {
   show("manage");
+  walkExpiresAt = expiresAt;
   document.querySelector("#managed-walk-name").textContent = name;
   attendeeUrl = linkFor("join", participantToken);
   document.querySelector("#attendee-url-fallback").hidden = true;
@@ -143,11 +155,12 @@ async function renderManage(token, participantToken, name, expiresAt, responses,
   document.querySelector("#expires").textContent = `Responses expire ${new Date(expiresAt).toLocaleString()}.`;
   renderResponses(responses, removedResponses);
   saveWalk(token, name, expiresAt);
+  scheduleRefresh();
   await QRCode.toCanvas(document.querySelector("#qr"), attendeeUrl, { width: 240, margin: 2 });
 }
 
-async function getWalk(token) {
-  const response = await request("/walk", { headers: { Authorization: `Bearer ${token}` } });
+async function getWalk(token, signal) {
+  const response = await request("/walk", { headers: { Authorization: `Bearer ${token}` }, signal });
   const walk = await response.json();
   const validEntry = (entry) => entry && Number.isSafeInteger(entry.id) && typeof entry.identifier === "string";
   if (!walk || !Array.isArray(walk.responses) || !Array.isArray(walk.removedResponses) ||
@@ -292,15 +305,17 @@ function currentOrganizerToken() {
 }
 
 function setResponsesBusy(busy) {
+  responsesBusy = busy;
   document.querySelectorAll("#responses button").forEach((button) => { button.disabled = busy; });
 }
 
-async function refreshResponses(token) {
-  const walk = await getWalk(token);
+async function refreshResponses(token, signal) {
+  const walk = await getWalk(token, signal);
   if (currentOrganizerToken() === token) renderResponses(walk.responses, walk.removedResponses);
 }
 
 async function updateResponse(id, removed) {
+  if (responsesBusy) return;
   const status = document.querySelector("#response-status");
   const token = currentOrganizerToken();
   let updated = false;
@@ -322,24 +337,73 @@ async function updateResponse(id, removed) {
     }
   } finally {
     setResponsesBusy(false);
+    scheduleRefresh();
   }
 }
 
-document.querySelector("#refresh-responses").addEventListener("click", async () => {
-  const status = document.querySelector("#response-status");
-  const token = currentOrganizerToken();
-  setResponsesBusy(true);
-  status.textContent = "Refreshing responses...";
-  try {
-    await refreshResponses(token);
-  } catch (err) {
-    if (currentOrganizerToken() === token) status.textContent = `Could not refresh responses: ${err.message}`;
-  } finally {
-    setResponsesBusy(false);
+function stopRefreshTimer() {
+  clearTimeout(refreshTimer);
+  refreshAnimation?.cancel();
+}
+
+function scheduleRefresh() {
+  stopRefreshTimer();
+  if (document.querySelector("#manage").hidden || !currentOrganizerToken()) return;
+  const label = document.querySelector("#refresh-label");
+  if (document.hidden) {
+    label.textContent = "Refresh paused";
+    return;
   }
+  if (responsesBusy) return;
+  if (Date.now() >= walkExpiresAt) {
+    document.querySelector("#response-status").textContent = "This walk has expired.";
+    label.textContent = "Refresh stopped";
+    return;
+  }
+  label.textContent = "Refreshes every 10 seconds";
+  refreshTimer = setTimeout(autoRefreshResponses, refreshInterval);
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    refreshAnimation = document.querySelector("#refresh-progress").animate(
+      [{ strokeDashoffset: "25.133" }, { strokeDashoffset: "0" }],
+      { duration: refreshInterval, fill: "forwards" }
+    );
+  }
+}
+
+async function autoRefreshResponses() {
+  stopRefreshTimer();
+  if (document.hidden || document.querySelector("#manage").hidden || responsesBusy) return;
+  const token = currentOrganizerToken();
+  if (!token) return;
+  if (Date.now() >= walkExpiresAt) {
+    document.querySelector("#response-status").textContent = "This walk has expired.";
+    document.querySelector("#refresh-label").textContent = "Refresh stopped";
+    return;
+  }
+  setResponsesBusy(true);
+  document.querySelector("#refresh-label").textContent = "Refreshing...";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10_000);
+  try {
+    await refreshResponses(token, controller.signal);
+  } catch (err) {
+    if (currentOrganizerToken() === token) {
+      document.querySelector("#response-status").textContent = `Could not refresh responses: ${err.message}`;
+    }
+  } finally {
+    clearTimeout(timeout);
+    setResponsesBusy(false);
+    scheduleRefresh();
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) scheduleRefresh();
+  else autoRefreshResponses();
 });
 
 function navigate() {
+  stopRefreshTimer();
   if (widgetId !== undefined) window.turnstile?.remove(widgetId);
   widgetId = undefined;
   notice.textContent = "";

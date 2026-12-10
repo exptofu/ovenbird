@@ -32,7 +32,7 @@
         <p class="fine-print">Anyone can create a walk. Your private organizer link is saved in this browser. Responses expire seven days after the walk is created.</p>
         <div id="saved-walks" hidden>
           <h3>Saved on this device</h3>
-          <p class="fine-print">Anyone using this browser can open these walks. Clearing browser data removes these links; save a private copy if you need it elsewhere. Removing a saved walk only removes its link from this device.</p>
+          <p class="fine-print">Save a private copy of these links if you are running in incognito/private browsing, or are clearing your browser data.</p>
           <ul id="saved-walk-list"></ul>
         </div>
         <div id="install-section">
@@ -50,9 +50,17 @@
         <p id="attendee-url-fallback" hidden></p>
         <p id="expires"></p>
         <div id="responses">
-          <h3 id="response-status" aria-live="polite">Responses</h3>
+          <div class="response-heading">
+            <h3 id="response-status" aria-live="polite">Responses</h3>
+            <span class="refresh-indicator">
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <circle class="refresh-track" cx="8" cy="8" r="8"></circle>
+                <circle id="refresh-progress" cx="8" cy="8" r="4"></circle>
+              </svg>
+              <span id="refresh-label">Refreshes every 10 seconds</span>
+            </span>
+          </div>
           <ul id="response-list"></ul>
-          <button type="button" id="refresh-responses" class="secondary">Refresh responses</button>
           <details id="removed-section">
             <summary>Removed (<span id="removed-count">0</span>)</summary>
             <p class="fine-print">Removed responses are excluded from downloads and can be restored until the walk expires.</p>
@@ -60,8 +68,11 @@
             <ul id="removed-response-list"></ul>
           </details>
         </div>
-        <button type="button" id="download">Download responses as text</button>
-        <p class="fine-print">The download is for sharing the checklist in eBird; it does not share the checklist automatically.</p>
+        <div class="export-actions">
+          <button type="button" id="download">Download responses as text</button>
+          <a id="email-participants" class="button secondary" href="mailto:">Email participant list</a>
+        </div>
+        <p class="fine-print">Responses update every 10 seconds while this page is visible. Check the list before emailing; the email opens as a draft for you to address and send.</p>
       </section>
 
       <section id="join" hidden>
