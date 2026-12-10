@@ -4,7 +4,7 @@ A GitHub Pages site and Cloudflare Worker for collecting eBird usernames or emai
 
 The progress indicator fills during the 10-second wait between refreshes. Refreshing pauses in hidden tabs and resumes immediately when the page becomes visible.
 
-**Email participant list** opens a draft in the organizer's email app using the currently displayed responses. Check the list for new submissions, then enter a recipient and send the draft. The site does not send email or share the checklist automatically; use the text download if an email app is unavailable or the list is too long for a mail link.
+**Email participant list** opens a draft in the organizer's email app with the count and identifiers of currently displayed responses, excluding removed entries. Check the list for new submissions, then enter a recipient and send the draft. The site does not send email or share the checklist automatically; use the text download if an email app is unavailable or the list is too long for a mail link.
 
 If the walk name is left blank, it defaults to the organizer's local date and time. Organizers can remove responses from the list and download, and restore them from the collapsed **Removed** section until the walk expires.
 
