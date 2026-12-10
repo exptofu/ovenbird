@@ -1,24 +1,31 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "bird-walk-checklists",
-  "main": "worker/index.js",
-  "compatibility_date": "2026-12-01",
-  "vars": {
-    "FRONTEND_ORIGIN": "https://exptofu.github.io"
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "bird-walks",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
-    }
-  ],
-  "ratelimits": [
-    {
-      "name": "RATE_LIMITER",
-      "namespace_id": "1001",
-      "simple": { "limit": 100, "period": 60 }
-    }
-  ],
-  "triggers": { "crons": ["0 * * * *"] }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "bird-walk-checklists",
+	"main": "worker/index.js",
+	"compatibility_date": "2026-12-01",
+	"vars": {
+		"FRONTEND_ORIGIN": "https://birdwalk.birdsandtofu.com/"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "bird-walk",
+			"database_id": "94c9cb74-2258-422a-a57b-82b064ed680b"
+		}
+	],
+	"ratelimits": [
+		{
+			"name": "RATE_LIMITER",
+			"namespace_id": "1001",
+			"simple": {
+				"limit": 100,
+				"period": 60
+			}
+		}
+	],
+	"triggers": {
+		"crons": [
+			"0 * * * *"
+		]
+	}
 }
