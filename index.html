@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Bird Walk Checklists</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Bird walk checklists</h1>
+        <p class="intro">Share your eBird checklist with your group.</p>
+      </header>
+
+      <div id="notice" role="status" aria-live="polite"></div>
+      <section id="create" hidden>
+        <h2>Start a bird walk</h2>
+        <p>Create a QR code for participants and a private link to download their eBird details.</p>
+        <form id="create-form">
+          <label for="walk-name">Walk name</label>
+          <input id="walk-name" name="name" required maxlength="80" placeholder="e.g. Saturday at Piedmont Park" autocomplete="off">
+          <div class="turnstile"></div>
+          <button type="submit">Create a walk</button>
+        </form>
+        <p class="fine-print">Anyone can create a walk. Your private organizer link is saved in this browser. Responses expire seven days after the walk is created.</p>
+        <div id="saved-walks" hidden>
+          <h3>Saved on this device</h3>
+          <p class="fine-print">Anyone using this browser can open these walks. Clearing browser data removes these links; save a private copy if you need it elsewhere. Removing a saved walk only removes its link from this device.</p>
+          <ul id="saved-walk-list"></ul>
+        </div>
+      </section>
+
+      <section id="manage" hidden>
+        <h2>Your walk is ready</h2>
+        <p id="managed-walk-name" class="walk-name"></p>
+        <p>Ask participants to scan this QR code or share the participant link.</p>
+        <canvas id="qr" aria-label="QR code for participant form"></canvas>
+        <label for="participant-link">Participant link</label>
+        <div class="link-row"><input id="participant-link" readonly><button type="button" id="copy-participant" class="secondary">Copy</button></div>
+        <label for="organizer-link">Private organizer link</label>
+        <div class="link-row"><input id="organizer-link" readonly><button type="button" id="copy-organizer" class="secondary">Copy</button></div>
+        <p class="warning">Save the private organizer link somewhere safe. Anyone with it can download responses. It cannot be recovered if lost.</p>
+        <p id="expires"></p>
+        <button type="button" id="download">Download responses as CSV</button>
+        <p class="fine-print">The download is for sharing the checklist in eBird; it does not share the checklist automatically.</p>
+        <a href="./">Back to saved walks</a>
+      </section>
+
+      <section id="join" hidden>
+        <h2>Birded with us?</h2>
+        <p>Share your eBird username or the email address associated with your eBird account so your organizer can share the checklist with you.</p>
+        <form id="join-form">
+          <label for="identifier">eBird username or email</label>
+          <input id="identifier" name="identifier" required maxlength="254" autocomplete="off">
+          <div class="turnstile"></div>
+          <button type="submit">Send to organizer</button>
+        </form>
+        <p class="fine-print">Your response is available to anyone with the organizer's private link and expires seven days after the walk was created.</p>
+      </section>
+
+      <section id="thanks" hidden>
+        <h2>You're on the list!</h2>
+        <p>Your organizer can now download your eBird details and share the checklist with you.</p>
+        <a class="button" href="https://birdsgeorgia.app.neoncrm.com/forms/donate1" target="_blank" rel="noopener noreferrer">Support Birds Georgia</a>
+        <p class="fine-print">Donating is optional.</p>
+      </section>
+      <footer>Built for bird walks &middot; <a href="https://support.ebird.org/en/support/solutions/articles/48000625567-editing-and-sharing-checklists" target="_blank" rel="noopener noreferrer">How to share an eBird checklist</a></footer>
+    </main>
+    <script src="./config.js"></script>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
