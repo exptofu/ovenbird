@@ -1,6 +1,7 @@
 CREATE TABLE IF NOT EXISTS walks (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL,
+  walk_type TEXT NOT NULL DEFAULT 'birds-georgia' CHECK (walk_type IN ('birds-georgia', 'unaffiliated')),
   organizer_hash TEXT NOT NULL UNIQUE,
   participant_token TEXT NOT NULL UNIQUE,
   expires_at INTEGER NOT NULL

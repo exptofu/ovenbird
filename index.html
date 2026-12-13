@@ -31,6 +31,10 @@
     <main>
       <header>
         <h1>Bird Walk</h1>
+        <button type="button" id="theme-toggle" aria-label="Switch to dark theme">
+          <svg id="theme-moon" aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          <svg id="theme-sun" aria-hidden="true" hidden width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+        </button>
       </header>
 
       <div id="notice" role="status" aria-live="polite"></div>
@@ -40,19 +44,22 @@
         <form id="create-form">
           <label for="walk-name">Walk name (optional)</label>
           <input id="walk-name" name="name" maxlength="80" placeholder="Piedmont Park, January" autocomplete="off">
+          <fieldset>
+            <legend>Walk type</legend>
+            <label><input type="radio" name="walk-type" value="birds-georgia" checked> Birds Georgia</label>
+            <label><input type="radio" name="walk-type" value="unaffiliated"> Unaffiliated</label>
+          </fieldset>
           <div class="turnstile"></div>
           <button type="submit">Create a walk</button>
         </form>
-        <p class="fine-print">Anyone can create a walk. Your private organizer link is saved in this browser. Responses expire seven days after the walk is created.</p>
+        <p class="fine-print">Organizer links are saved in this browser. Links and responses expire seven days after the walk is created.</p>
         <div id="saved-walks" hidden>
           <h3>Saved on this device</h3>
-          <p class="fine-print">Save a private copy of these links if you are running in incognito/private browsing, or are clearing your browser data.</p>
           <ul id="saved-walk-list"></ul>
         </div>
         <div id="install-section">
           <button type="button" id="install-app" class="secondary">Install Bird Walk</button>
           <p id="install-status" role="status" aria-live="polite"></p>
-          <p class="fine-print">The app needs an internet connection. Saved walks may not transfer from your browser, so keep your private links.</p>
         </div>
       </section>
 
@@ -69,7 +76,7 @@
             <span class="refresh-indicator">
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                 <circle class="refresh-track" cx="8" cy="8" r="8"></circle>
-                <circle id="refresh-progress" cx="8" cy="8" r="4"></circle>
+                <circle id="refresh-progress" cx="8" cy="8" r="4" stroke-dashoffset="25.133" transform="rotate(-90 8 8)"></circle>
               </svg>
               <span id="refresh-label">Refreshes every 10 seconds</span>
             </span>
@@ -86,26 +93,28 @@
           <button type="button" id="download">Download responses as text</button>
           <a id="email-participants" class="button secondary" href="mailto:">Email participant list</a>
         </div>
-        <p class="fine-print">Responses update every 10 seconds while this page is visible. Check the list before emailing; the email opens as a draft for you to address and send.</p>
+        <p class="fine-print">Responses update every 10 seconds while this page is visible.</p>
       </section>
 
       <section id="join" hidden>
         <h2>Birded with us?</h2>
-        <p>Share your eBird username or the email address associated with your eBird account so your organizer can share the checklist with you.</p>
+        <p>Share your eBird username or the email address associated with your eBird account to get added to the checklist.</p>
         <form id="join-form">
           <label for="identifier">eBird username or email</label>
           <input id="identifier" name="identifier" required maxlength="254" autocomplete="off">
           <div class="turnstile"></div>
           <button type="submit">Send to organizer</button>
         </form>
-        <p class="fine-print">Your response is available to anyone with the organizer's private link and expires seven days after the walk was created.</p>
+        <p class="fine-print">Your response expires seven days after the walk was created.</p>
       </section>
 
       <section id="thanks" hidden>
         <h2>You're on the list!</h2>
-        <p>Your organizer can now download your eBird details and share the checklist with you.</p>
-        <a class="button" href="https://birdsgeorgia.app.neoncrm.com/forms/donate1" target="_blank" rel="noopener noreferrer">Support Birds Georgia</a>
-        <p class="fine-print">Donating is optional.</p>
+        <p>If you need to provide another username or email, refresh the page.</p>
+        <div id="donation" hidden>
+          <a class="button" href="https://birdsgeorgia.app.neoncrm.com/forms/donate1" target="_blank" rel="noopener noreferrer">Support Birds Georgia</a>
+          <p class="fine-print">Donating is completely optional.</p>
+        </div>
       </section>
     </main>
     <script src="./config.js"></script>

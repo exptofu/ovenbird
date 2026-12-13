@@ -44,6 +44,17 @@ test("response removal migration preserves existing entries", () => {
   }
 });
 
+test("walk type migration preserves existing walks as Birds Georgia", () => {
+  const existing = new DatabaseSync(":memory:");
+  try {
+    existing.exec("CREATE TABLE walks (id INTEGER PRIMARY KEY); INSERT INTO walks DEFAULT VALUES");
+    existing.exec(readFileSync(new URL("../worker/migrations/add-walk-type.sql", import.meta.url), "utf8"));
+    assert.equal(existing.prepare("SELECT walk_type FROM walks").get().walk_type, "birds-georgia");
+  } finally {
+    existing.close();
+  }
+});
+
 async function call(path, { method = "GET", body, token, origin = env.FRONTEND_ORIGIN } = {}) {
   return worker.fetch(new Request(`https://worker.example${path}`, {
     method,
@@ -55,6 +66,26 @@ async function call(path, { method = "GET", body, token, origin = env.FRONTEND_O
     ...(body ? { body: JSON.stringify(body) } : {})
   }), env);
 }
+
+test("walk affiliation persists and is returned after a participant submits", async () => {
+  for (const walkType of ["birds-georgia", "unaffiliated", undefined]) {
+    const created = await call("/walk", {
+      method: "POST", body: { name: "Walk type test", walkType, challenge: "valid-challenge" }
+    });
+    assert.equal(created.status, 201);
+    const walk = await created.json();
+    const joined = await call("/response", {
+      method: "POST", body: { token: walk.participantToken, identifier: "birder", challenge: "valid-challenge" }
+    });
+    assert.equal(joined.status, 201);
+    assert.equal((await joined.json()).walkType, walkType ?? "birds-georgia");
+  }
+  for (const walkType of ["other", null, 1]) {
+    assert.equal((await call("/walk", {
+      method: "POST", body: { name: "Walk", walkType, challenge: "valid-challenge" }
+    })).status, 400);
+  }
+});
 
 test("walk creation, private export, and expiration", async () => {
   const created = await call("/walk", { method: "POST", body: { name: "  Morning walk  ", challenge: "valid-challenge" } });

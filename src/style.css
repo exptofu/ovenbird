@@ -1,48 +1,67 @@
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;900&display=swap');
 
-:root { font-family: Montserrat, sans-serif; color: #212529; background: #fff; font-synthesis: none; }
+:root {
+  color-scheme: light;
+  font-family: Montserrat, sans-serif;
+  color: light-dark(#212529, #e8edef);
+  background: light-dark(#fff, #171c1e);
+  font-synthesis: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { color-scheme: dark; }
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 main { max-width: 520px; margin: auto; padding: 48px 20px; }
-header { margin-bottom: 32px; }
-h1 { color: #222; font-size: 20px; font-weight: 900; line-height: 1.25; text-transform: uppercase; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 32px; }
+h1 { color: inherit; font-size: 20px; font-weight: 900; line-height: 1.25; text-transform: uppercase; }
 h1 { margin: 8px 0; }
+#theme-toggle { flex-shrink: 0; width: 44px; height: 44px; padding: 6px; border: 0; background: transparent; color: inherit; }
+#theme-toggle:hover { background: light-dark(#e9ecef, #435155); }
+#theme-toggle svg { display: block; }
+#theme-toggle svg[hidden] { display: none; }
 h2 { margin: 8px 0 16px; }
 h3 { font-size: 16px; }
 p { line-height: 1.5; }
-section { padding: 28px; border: 1px solid #d5dadd; border-radius: 4px; }
+section { padding: 28px; border: 1px solid light-dark(#d5dadd, #526166); border-radius: 4px; }
 section[hidden] { display: none; }
 label { display: block; font-size: 14px; font-weight: 700; margin: 20px 0 8px; }
-input { width: 100%; min-width: 0; padding: 12px; border: 1px solid #ced4da; border-radius: 4px; font: inherit; color: inherit; }
+input:not([type="radio"]) { width: 100%; min-width: 0; padding: 12px; border: 1px solid light-dark(#ced4da, #657378); border-radius: 4px; background: light-dark(#fff, #252e31); font: inherit; color: inherit; }
 input:focus { outline: 2px solid #00a19b; outline-offset: 2px; }
+fieldset { margin: 20px 0 0; padding: 0; border: 0; }
+legend { font-size: 14px; font-weight: 700; }
+fieldset label { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-weight: 400; }
+input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: #00a19b; }
 button, .button { display: inline-block; padding: 12px 18px; border: 1px solid #00a19b; border-radius: 4px; background: #00a19b; color: #FFF; font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; }
 button:hover, .button:hover { background: #26b5af; border-color: #26b5af; }
 button:disabled { opacity: .6; cursor: wait; }
-.secondary { background: #f7f8f9; border-color: #ced4da; color: #222;}
-.secondary:hover { background: #e9ecef; border-color: #b7c0c6; }
+.secondary { background: light-dark(#f7f8f9, #303b3e); border-color: light-dark(#ced4da, #657378); color: light-dark(#222, #e8edef); }
+.secondary:hover { background: light-dark(#e9ecef, #435155); border-color: light-dark(#b7c0c6, #87989d); }
 .danger { background: #df2927; border-color: #df2927; color: #fff; }
 .danger:hover { background: #ba211f; border-color: #ba211f; }
 .back-link { margin-bottom: 20px; font-size: 13px; }
 .turnstile { margin: 20px 0; }
-.fine-print { color: #555d62; font-size: 13px; }
+.fine-print { color: light-dark(#555d62, #b6c1c5); font-size: 13px; }
 .walk-name { font-weight: 700; }
-#saved-walks { border-top: 1px solid #d5dadd; margin-top: 28px; padding-top: 12px; }
+#saved-walks { border-top: 1px solid light-dark(#d5dadd, #526166); margin-top: 28px; padding-top: 12px; }
 #saved-walk-list { list-style: none; padding: 0; margin: 0; }
-#saved-walk-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #e9ecef; }
-a { color: #006d69; }
+#saved-walk-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid light-dark(#e9ecef, #435155); }
+a { color: light-dark(#006d69, #78dcd6); }
 #saved-walk-list a { font-weight: 700; overflow-wrap: anywhere; }
-#saved-walk-list small { display: block; color: #555d62; margin-top: 4px; }
+#saved-walk-list small { display: block; color: light-dark(#555d62, #b6c1c5); margin-top: 4px; }
 #saved-walk-list button { font-size: 13px; }
-#install-section { border-top: 1px solid #d5dadd; margin-top: 28px; padding-top: 20px; }
+#install-section { border-top: 1px solid light-dark(#d5dadd, #526166); margin-top: 28px; padding-top: 20px; }
 #install-section[hidden] { display: none; }
 #install-status:empty { display: none; }
-#responses { border-top: 1px solid #d5dadd; margin: 24px 0; padding-top: 8px; }
+#responses { border-top: 1px solid light-dark(#d5dadd, #526166); margin: 24px 0; padding-top: 8px; }
 .response-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.refresh-indicator { display: inline-flex; align-items: center; gap: 6px; color: #555d62; font-size: 12px; }
-.refresh-track { fill: #e9ecef; }
-#refresh-progress { fill: none; stroke: #006d69; stroke-width: 8; stroke-dasharray: 25.133; stroke-dashoffset: 25.133; transform: rotate(-90deg); transform-origin: center; }
+.refresh-indicator { display: inline-flex; align-items: center; gap: 6px; color: light-dark(#555d62, #b6c1c5); font-size: 12px; }
+.refresh-track { fill: light-dark(#e9ecef, #435155); }
+#refresh-progress { fill: none; stroke: light-dark(#006d69, #78dcd6); stroke-width: 8; stroke-dasharray: 25.133; }
 #response-list, #removed-response-list { list-style: none; padding: 0; overflow-wrap: anywhere; }
-#response-list li, #removed-response-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #e9ecef; }
+#response-list li, #removed-response-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid light-dark(#e9ecef, #435155); }
 #response-list li span, #removed-response-list li span { min-width: 0; }
 #response-list button, #removed-response-list button { flex-shrink: 0; font-size: 13px; padding: 8px 12px; }
 #removed-section { margin-top: 16px; }

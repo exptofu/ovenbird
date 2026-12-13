@@ -79,12 +79,16 @@ async function handle(request, env) {
           /[\r\n\x00-\x1f\x7f]/.test(body.name)) {
         return json({ error: "Please enter a walk name (up to 80 characters)." }, 400);
       }
+      const walkType = body.walkType === undefined ? "birds-georgia" : body.walkType;
+      if (walkType !== "birds-georgia" && walkType !== "unaffiliated") {
+        return json({ error: "Please select a valid walk type." }, 400);
+      }
       const name = body.name.trim();
       const organizerToken = randomToken();
       const participantToken = randomToken();
       const expiresAt = now + LIFETIME_MS;
-      await env.DB.prepare("INSERT INTO walks (name, organizer_hash, participant_token, expires_at) VALUES (?, ?, ?, ?)")
-        .bind(name, await hash(organizerToken), participantToken, expiresAt).run();
+      await env.DB.prepare("INSERT INTO walks (name, walk_type, organizer_hash, participant_token, expires_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(name, walkType, await hash(organizerToken), participantToken, expiresAt).run();
       return json({ organizerToken, participantToken, name, expiresAt }, 201);
     }
 
@@ -93,11 +97,14 @@ async function handle(request, env) {
         /[\r\n\x00-\x1f\x7f]/.test(body.identifier)) {
       return json({ error: "Please enter a valid eBird username or email (up to 254 characters)." }, 400);
     }
+    const walk = await env.DB.prepare("SELECT walk_type FROM walks WHERE participant_token = ? AND expires_at > ?")
+      .bind(body.token, now).first();
+    if (!walk) return json({ error: "This walk link is invalid or has expired." }, 404);
     const result = await env.DB.prepare(
       "INSERT INTO responses (walk_id, identifier, submitted_at) SELECT id, ?, ? FROM walks WHERE participant_token = ? AND expires_at > ?"
     ).bind(body.identifier.trim(), now, body.token, now).run();
     if (!result.meta.changes) return json({ error: "This walk link is invalid or has expired." }, 404);
-    return json({ ok: true }, 201);
+    return json({ ok: true, walkType: walk.walk_type }, 201);
   }
 
   if (request.method === "GET" && (url.pathname === "/walk" || url.pathname === "/export" || url.pathname === "/export.txt")) {

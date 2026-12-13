@@ -18,8 +18,43 @@ let attendeeUrl;
 let responsesBusy = false;
 let walkExpiresAt;
 let refreshTimer;
-let refreshAnimation;
+let refreshFrame;
 const refreshInterval = 10_000;
+
+const themeToggle = document.querySelector("#theme-toggle");
+const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+const themeKey = "bird-walk-theme";
+try {
+  const savedTheme = localStorage.getItem(themeKey);
+  if (savedTheme === "light" || savedTheme === "dark") document.documentElement.dataset.theme = savedTheme;
+} catch {
+  console.error("Your theme preference could not be loaded from this browser.");
+}
+
+function updateThemeToggle() {
+  const dark = document.documentElement.dataset.theme
+    ? document.documentElement.dataset.theme === "dark"
+    : systemDark.matches;
+  document.querySelector("#theme-sun").toggleAttribute("hidden", !dark);
+  document.querySelector("#theme-moon").toggleAttribute("hidden", dark);
+  themeToggle.setAttribute("aria-label", `Switch to ${dark ? "light" : "dark"} theme`);
+}
+
+themeToggle.addEventListener("click", () => {
+  const dark = document.documentElement.dataset.theme
+    ? document.documentElement.dataset.theme === "dark"
+    : systemDark.matches;
+  const theme = dark ? "light" : "dark";
+  document.documentElement.dataset.theme = theme;
+  updateThemeToggle();
+  try {
+    localStorage.setItem(themeKey, theme);
+  } catch {
+    error("Your theme preference could not be saved in this browser.");
+  }
+});
+systemDark.addEventListener("change", updateThemeToggle);
+updateThemeToggle();
 
 function show(section) {
   for (const id of sections) document.getElementById(id).hidden = id !== section;
@@ -219,7 +254,11 @@ document.querySelector("#create-form").addEventListener("submit", (event) => sub
   const response = await request("/walk", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: document.querySelector("#walk-name").value.trim() || defaultWalkName(new Date()), challenge: challenge() })
+    body: JSON.stringify({
+      name: document.querySelector("#walk-name").value.trim() || defaultWalkName(new Date()),
+      walkType: document.querySelector('input[name="walk-type"]:checked').value,
+      challenge: challenge()
+    })
   });
   const walk = await response.json();
   history.replaceState(null, "", linkFor("manage", walk.organizerToken));
@@ -227,13 +266,18 @@ document.querySelector("#create-form").addEventListener("submit", (event) => sub
 }));
 
 document.querySelector("#join-form").addEventListener("submit", (event) => submitForm(event, async () => {
-  await request("/response", {
+  const response = await request("/response", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token: joinToken, identifier: document.querySelector("#identifier").value, challenge: challenge() })
   });
+  const result = await response.json();
   document.querySelector("#identifier").value = "";
+  document.querySelector("#donation").hidden = result.walkType !== "birds-georgia";
   show("thanks");
+  if (result.walkType !== "birds-georgia" && result.walkType !== "unaffiliated") {
+    error("Your response was sent, but the server returned an incompatible walk type. Please tell your organizer.");
+  }
 }));
 
 document.querySelector("#copy-attendee").addEventListener("click", async () => {
@@ -269,7 +313,7 @@ window.addEventListener("appinstalled", () => {
 
 document.querySelector("#install-app").addEventListener("click", async () => {
   if (!installPrompt) {
-    installStatus.textContent = "On iPhone or iPad, use Share, then Add to Home Screen. Otherwise, use your browser's menu to install the app or add it to your home screen, if supported.";
+    installStatus.textContent = "Couldn't install automatically. On iOS, use Share, then Add to Home Screen. Otherwise, use your browser's menu to install the app or add it to your home screen.";
     return;
   }
   const prompt = installPrompt;
@@ -343,7 +387,8 @@ async function updateResponse(id, removed) {
 
 function stopRefreshTimer() {
   clearTimeout(refreshTimer);
-  refreshAnimation?.cancel();
+  cancelAnimationFrame(refreshFrame);
+  document.querySelector("#refresh-progress").setAttribute("stroke-dashoffset", "25.133");
 }
 
 function scheduleRefresh() {
@@ -363,10 +408,14 @@ function scheduleRefresh() {
   label.textContent = "Refreshes every 10 seconds";
   refreshTimer = setTimeout(autoRefreshResponses, refreshInterval);
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    refreshAnimation = document.querySelector("#refresh-progress").animate(
-      [{ strokeDashoffset: "25.133" }, { strokeDashoffset: "0" }],
-      { duration: refreshInterval, fill: "forwards" }
-    );
+    const progress = document.querySelector("#refresh-progress");
+    const started = performance.now();
+    const animateProgress = (now) => {
+      const fraction = Math.min((now - started) / refreshInterval, 1);
+      progress.setAttribute("stroke-dashoffset", String(25.133 * (1 - fraction)));
+      if (fraction < 1) refreshFrame = requestAnimationFrame(animateProgress);
+    };
+    refreshFrame = requestAnimationFrame(animateProgress);
   }
 }
 

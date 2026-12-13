@@ -8,6 +8,10 @@ The progress indicator fills during the 10-second wait between refreshes. Refres
 
 If the walk name is left blank, it defaults to the organizer's local date and time. Organizers can remove responses from the list and download, and restore them from the collapsed **Removed** section until the walk expires.
 
+Choose Birds Georgia or Unaffiliated when creating a walk. Participants see an optional Birds Georgia donation link only after joining a Birds Georgia walk. Existing walks are treated as Birds Georgia walks.
+
+The site follows the browser or system light/dark preference until the theme toggle is used. The chosen theme is saved in the browser.
+
 Anyone can create a walk. Both links are bearer links: anyone with the participant link can submit, and **anyone with the organizer link can view or download all responses**. The participant link is in the QR code and can also be copied using **Copy Attendee URL**; the organizer link is the address of the organizer page when viewed in a browser. Save it privately; it cannot be recovered. The links do not include an organizer email or participant details.
 
 Walks expire seven days after creation. They cannot be used after that time, and an hourly scheduled cleanup deletes expired walks and responses, normally within an hour of expiration. Cloudflare's backups may retain deleted data longer. Download and store the text file responsibly, and delete it when it is no longer needed.
@@ -32,6 +36,8 @@ The Worker uses Turnstile and per-IP rate limiting to discourage abuse, but thes
 If upgrading a database created with the earlier schema without walk names, run `npx wrangler d1 execute bird-walk --remote --command "ALTER TABLE walks ADD COLUMN name TEXT NOT NULL DEFAULT 'Bird walk'"` before deploying the updated Worker. For a local database, replace `--remote` with `--local`.
 
 For an existing database created before response removal was added, run `npx wrangler d1 execute bird-walk --remote --file worker/migrations/add-response-removal.sql` once before deploying the updated Worker. This preserves existing responses. Use `--local` instead of `--remote` for an existing local database; a newly initialized database already includes this column.
+
+For an existing database created before walk types were added, run `npx wrangler d1 execute bird-walk --remote --file worker/migrations/add-walk-type.sql` once before deploying the updated Worker and frontend. Use `--local` instead of `--remote` for an existing local database; a newly initialized database already includes this column. Deploy the updated Worker before the frontend.
 
 ## Local development
 
