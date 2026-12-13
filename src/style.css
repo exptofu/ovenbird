@@ -58,9 +58,9 @@ a { color: light-dark(#006d69, #78dcd6); }
 #responses { border-top: 1px solid light-dark(#d5dadd, #526166); margin: 24px 0; padding-top: 8px; }
 .response-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .refresh-indicator { display: inline-flex; align-items: center; gap: 6px; color: light-dark(#555d62, #b6c1c5); font-size: 12px; }
-.refresh-track { fill: light-dark(#e9ecef, #435155); }
-#refresh-progress { fill: none; stroke: light-dark(#006d69, #78dcd6); stroke-width: 8; stroke-dasharray: 25.133; stroke-dashoffset: 25.133; }
-#refresh-progress.is-waiting { animation: refresh-fill var(--refresh-interval, 10s) linear forwards; }
+.refresh-track { fill: #e9ecef; fill: light-dark(#e9ecef, #435155); }
+#refresh-progress { fill: none; stroke: #006d69; stroke: light-dark(#006d69, #78dcd6); stroke-width: 8; stroke-dasharray: 25.133; stroke-dashoffset: 25.133; }
+#refresh-progress.is-waiting { animation: refresh-fill 10s linear forwards; }
 #refresh-progress.is-checking { stroke-dashoffset: 0; animation: refresh-pulse 1s ease-in-out infinite; }
 @keyframes refresh-fill {
   from { stroke-dashoffset: 25.133; }

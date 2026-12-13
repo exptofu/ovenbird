@@ -19,6 +19,7 @@ let responsesBusy = false;
 let checkingResponses = false;
 let walkExpiresAt;
 let refreshTimer;
+let refreshFrame;
 const refreshInterval = 10_000;
 
 const themeToggle = document.querySelector("#theme-toggle");
@@ -388,7 +389,10 @@ async function updateResponse(id, removed) {
 
 function stopRefreshTimer() {
   clearTimeout(refreshTimer);
-  document.querySelector("#refresh-progress").classList.remove("is-waiting", "is-checking");
+  cancelAnimationFrame(refreshFrame);
+  const progress = document.querySelector("#refresh-progress");
+  progress.classList.remove("is-waiting", "is-checking");
+  progress.style.removeProperty("animation-duration");
 }
 
 function showRefreshChecking(message) {
@@ -414,10 +418,13 @@ function scheduleRefresh() {
   }
   label.textContent = "Refreshes every 10 seconds";
   const progress = document.querySelector("#refresh-progress");
-  progress.style.setProperty("--refresh-interval", `${refreshInterval}ms`);
-  void progress.getBoundingClientRect();
-  progress.classList.add("is-waiting");
-  refreshTimer = setTimeout(autoRefreshResponses, refreshInterval);
+  refreshFrame = requestAnimationFrame(() => {
+    refreshFrame = requestAnimationFrame(() => {
+      progress.style.animationDuration = `${refreshInterval}ms`;
+      progress.classList.add("is-waiting");
+      refreshTimer = setTimeout(autoRefreshResponses, refreshInterval);
+    });
+  });
 }
 
 async function autoRefreshResponses() {
