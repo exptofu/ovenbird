@@ -16,9 +16,9 @@ let joinToken;
 let installPrompt;
 let attendeeUrl;
 let responsesBusy = false;
+let checkingResponses = false;
 let walkExpiresAt;
 let refreshTimer;
-let refreshFrame;
 const refreshInterval = 10_000;
 
 const themeToggle = document.querySelector("#theme-toggle");
@@ -364,6 +364,7 @@ async function updateResponse(id, removed) {
   const token = currentOrganizerToken();
   let updated = false;
   setResponsesBusy(true);
+  showRefreshChecking("Updating responses...");
   status.textContent = removed ? "Removing response..." : "Restoring response...";
   try {
     await request("/response/state", {
@@ -387,8 +388,14 @@ async function updateResponse(id, removed) {
 
 function stopRefreshTimer() {
   clearTimeout(refreshTimer);
-  cancelAnimationFrame(refreshFrame);
-  document.querySelector("#refresh-progress").setAttribute("stroke-dashoffset", "25.133");
+  document.querySelector("#refresh-progress").classList.remove("is-waiting", "is-checking");
+}
+
+function showRefreshChecking(message) {
+  stopRefreshTimer();
+  if (document.hidden || document.querySelector("#manage").hidden || !currentOrganizerToken()) return;
+  document.querySelector("#refresh-progress").classList.add("is-checking");
+  document.querySelector("#refresh-label").textContent = message;
 }
 
 function scheduleRefresh() {
@@ -406,17 +413,11 @@ function scheduleRefresh() {
     return;
   }
   label.textContent = "Refreshes every 10 seconds";
+  const progress = document.querySelector("#refresh-progress");
+  progress.style.setProperty("--refresh-interval", `${refreshInterval}ms`);
+  void progress.getBoundingClientRect();
+  progress.classList.add("is-waiting");
   refreshTimer = setTimeout(autoRefreshResponses, refreshInterval);
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const progress = document.querySelector("#refresh-progress");
-    const started = performance.now();
-    const animateProgress = (now) => {
-      const fraction = Math.min((now - started) / refreshInterval, 1);
-      progress.setAttribute("stroke-dashoffset", String(25.133 * (1 - fraction)));
-      if (fraction < 1) refreshFrame = requestAnimationFrame(animateProgress);
-    };
-    refreshFrame = requestAnimationFrame(animateProgress);
-  }
 }
 
 async function autoRefreshResponses() {
@@ -430,7 +431,8 @@ async function autoRefreshResponses() {
     return;
   }
   setResponsesBusy(true);
-  document.querySelector("#refresh-label").textContent = "Refreshing...";
+  checkingResponses = true;
+  showRefreshChecking("Checking for responses...");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
@@ -441,6 +443,7 @@ async function autoRefreshResponses() {
     }
   } finally {
     clearTimeout(timeout);
+    checkingResponses = false;
     setResponsesBusy(false);
     scheduleRefresh();
   }
@@ -448,6 +451,7 @@ async function autoRefreshResponses() {
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) scheduleRefresh();
+  else if (responsesBusy) showRefreshChecking(checkingResponses ? "Checking for responses..." : "Updating responses...");
   else autoRefreshResponses();
 });
 

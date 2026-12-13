@@ -2,7 +2,7 @@
 
 A GitHub Pages site and Cloudflare Worker for collecting eBird usernames or emails during a bird walk. An organizer names a walk, shares its QR code, and views or downloads responses using a separate private link. The organizer page loads responses immediately and refreshes them every 10 seconds while visible. The download is a plain-text, comma-separated list for sharing the checklist in eBird.
 
-The progress indicator fills during the 10-second wait between refreshes. Refreshing pauses in hidden tabs and resumes immediately when the page becomes visible.
+The progress indicator fills during the 10-second wait between refreshes and stays full while checking for responses. The next wait starts after the check completes. Refreshing pauses in hidden tabs and resumes immediately when the page becomes visible.
 
 **Email participant list** opens a draft in the organizer's email app with the count and identifiers of currently displayed responses, excluding removed entries. Check the list for new submissions, then enter a recipient and send the draft. The site does not send email or share the checklist automatically; use the text download if an email app is unavailable or the list is too long for a mail link.
 
